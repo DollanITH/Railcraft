@@ -194,8 +194,7 @@ entity.railcraft.bore.name=Tunnel Bore
 entity.railcraft.cart_worldspike_admin.name=Admin Worldspike Cart
 entity.railcraft.cart_worldspike_standard.name=Standard Worldspike Cart
 entity.railcraft.cart_worldspike_personal.name=Personal Worldspike Cart
-entity.railcraft.cart_basic.name=POV cart
-entity.railcraft.cart_normal.name=Minecart
+entity.railcraft.cart_basic.name=Minecart
 entity.railcraft.cart_bed.name=Bed Cart
 entity.railcraft.cart_cargo.name=Cargo Cart
 entity.railcraft.cart_chest.name=Chest Cart
@@ -303,7 +302,7 @@ item.railcraft.entity.cart.worldspike.personal.tips=Chunkloader\n§o§c- Activat
 item.railcraft.entity.cart.worldspike.standard.desc=Loads a 5x5 area of chunks at world load and keeps them loaded. May require fuel depending on config settings.
 item.railcraft.entity.cart.worldspike.standard.name=Standard Worldspike Cart
 item.railcraft.entity.cart.worldspike.standard.tips=Chunkloader\n§o§c- Activator Track will disable -
-item.railcraft.entity.cart.basic.name=Minecart
+item.railcraft.entity.cart.basic.name=POV Cart
 item.railcraft.entity.cart.bed.name=Bed Cart
 item.railcraft.entity.cart.cargo.name=Cargo Cart
 item.railcraft.entity.cart.chest.name=Chest Cart
@@ -1550,9 +1549,6 @@ tile.railcraft.track.flex.hs.electric.tips=§9Danger: High Voltage/Speed\n §rVe
 tile.railcraft.track.flex.reinforced.name=Reinforced Track
 tile.railcraft.track.flex.reinforced.tips=125% of the speed of normal track\n Explosion resistant
 
-tile.railcraft.track.flex.reinforced.ground.name=Reinforced Track (On Ground)
-tile.railcraft.track.flex.reinforced.ground.tips=125% of the speed of normal track\n Explosion resistant
-
 tile.railcraft.track.flex.strap.iron.name=Strap Iron Track
 tile.railcraft.track.flex.strap.iron.tips=30% of the speed of Iron Track
 
@@ -1648,7 +1644,6 @@ track_type.railcraft.railcraft_iron.name=Iron
 track_type.railcraft.railcraft_strap_iron.name=Strap Iron
 track_type.railcraft.railcraft_abandoned.name=Abandoned
 track_type.railcraft.railcraft_reinforced.name=Reinforced
-track_type.railcraft.railcraft_reinforced_ground.name=Reinforced_ground
 track_type.railcraft.railcraft_high_speed.name=H. S.
 track_type.railcraft.railcraft_high_speed_electric.name=H. S. E.
 track_type.railcraft.railcraft_electric.name=Electric

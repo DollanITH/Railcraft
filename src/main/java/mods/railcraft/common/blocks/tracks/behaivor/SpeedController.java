@@ -83,7 +83,7 @@ public enum SpeedController {
         }
     },
     REINFORCED {
-        public static final float MAX_SPEED = 0.7f;
+        public static final float MAX_SPEED = 0.7125f;
 
         @Override
         public float getMaxSpeed(World world, @Nullable EntityMinecart cart, BlockPos pos) {
