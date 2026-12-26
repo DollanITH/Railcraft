@@ -9,14 +9,23 @@
  -----------------------------------------------------------------------------*/
 package mods.railcraft.common.carts;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.DamageSource;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class EntityPOVCart extends EntityCartBasic {
+
+    // POV drive state; existing cart and train behavior is retained.
+    private static final DataParameter<Boolean> RUNNING = EntityDataManager.createKey(EntityPOVCart.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Byte> GEAR = EntityDataManager.createKey(EntityPOVCart.class, DataSerializers.BYTE);
+    private static final DataParameter<Boolean> REVERSE = EntityDataManager.createKey(EntityPOVCart.class, DataSerializers.BOOLEAN);
 
     public EntityPOVCart(World world) {
         super(world);
@@ -29,18 +38,106 @@ public class EntityPOVCart extends EntityCartBasic {
     @Override
     protected void entityInit() {
         super.entityInit();
+        dataManager.register(RUNNING, false);
+        dataManager.register(GEAR, (byte) 3);
+        dataManager.register(REVERSE, false);
     }
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
-        saveToNBT(compound);
+        compound.setBoolean("povRunning", isRunning());
+        compound.setByte("povGear", (byte) getGear());
+        compound.setBoolean("povReverse", isReverse());
     }
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
-        loadFromNBT(compound);
+        dataManager.set(RUNNING, compound.getBoolean("povRunning"));
+        dataManager.set(REVERSE, compound.getBoolean("povReverse"));
+        setGear(compound.hasKey("povGear", 99) ? compound.getByte("povGear") : 3);
+    }
+
+    public boolean isRunning() {
+        return dataManager.get(RUNNING);
+    }
+
+    public int getGear() {
+        return dataManager.get(GEAR);
+    }
+
+    public boolean isReverse() {
+        return dataManager.get(REVERSE);
+    }
+
+    private void setGear(int gear) {
+        dataManager.set(GEAR, (byte) MathHelper.clamp(gear, 1, isReverse() ? 3 : 4));
+    }
+
+    public void toggleRunning() {
+        dataManager.set(RUNNING, !isRunning());
+    }
+
+    public void increaseSpeed() {
+        setGear(getGear() + 1);
+    }
+
+    public void decreaseSpeed() {
+        setGear(getGear() - 1);
+    }
+
+    public void toggleReverse() {
+        dataManager.set(REVERSE, !isReverse());
+        setGear(getGear());
+    }
+
+    @Override
+    public void onUpdate() {
+        if (!world.isRemote && getPassengers().isEmpty())
+            dataManager.set(RUNNING, false);
+        super.onUpdate();
+    }
+
+    @Override
+    protected void moveAlongTrack(BlockPos pos, IBlockState state) {
+        if (!world.isRemote)
+            applyDrag();
+        super.moveAlongTrack(pos, state);
+        limitGearSpeed();
+    }
+
+    @Override
+    protected void applyDrag() {
+        if (world.isRemote)
+            return;
+        motionX *= 0.9D;
+        motionY = 0.0D;
+        motionZ *= 0.9D;
+        if (isRunning() && !getPassengers().isEmpty()) {
+            double force = isReverse() ? -0.15D : 0.15D;
+            double yaw = Math.toRadians(rotationYaw);
+            motionX += Math.cos(yaw) * force;
+            motionZ += Math.sin(yaw) * force;
+        }
+        limitGearSpeed();
+    }
+
+    private void limitGearSpeed() {
+        if (getGear() == 4)
+            return;
+        double speed = Math.sqrt(motionX * motionX + motionZ * motionZ);
+        double limit = getGear() * 0.1D;
+        if (speed > limit) {
+            motionX *= limit / speed;
+            motionZ *= limit / speed;
+        }
+    }
+
+    @Override
+    public void moveMinecartOnRail(BlockPos pos) {
+        limitGearSpeed();
+        super.moveMinecartOnRail(pos);
     }
 
     /**

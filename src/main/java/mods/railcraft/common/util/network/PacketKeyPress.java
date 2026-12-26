@@ -12,6 +12,7 @@ package mods.railcraft.common.util.network;
 import com.mojang.authlib.GameProfile;
 import mods.railcraft.common.carts.EntityCartBed;
 import mods.railcraft.common.carts.EntityLocomotive;
+import mods.railcraft.common.carts.EntityPOVCart;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -52,10 +53,32 @@ public class PacketKeyPress extends RailcraftPacket {
     @Override
     public void readData(RailcraftInputStream data) throws IOException {
         int type = data.readByte();
+        if (type < 0 || type >= VALUES.length)
+            return;
         binding = VALUES[type];
         if (!(player.getRidingEntity() instanceof EntityMinecart))
             return;
         EntityMinecart cart = (EntityMinecart) player.getRidingEntity();
+        // Control the ridden POV cart, then forward keys to linked locomotives as before.
+        if (cart instanceof EntityPOVCart) {
+            EntityPOVCart pov = (EntityPOVCart) cart;
+            switch (binding) {
+                case LOCOMOTIVE_REVERSE:
+                    pov.toggleReverse();
+                    break;
+                case LOCOMOTIVE_INCREASE_SPEED:
+                    pov.increaseSpeed();
+                    break;
+                case LOCOMOTIVE_DECREASE_SPEED:
+                    pov.decreaseSpeed();
+                    break;
+                case LOCOMOTIVE_MODE_CHANGE:
+                    pov.toggleRunning();
+                    break;
+                default:
+                    break;
+            }
+        }
         GameProfile gameProfile = player.getGameProfile();
         switch (binding) {
             case LOCOMOTIVE_REVERSE:

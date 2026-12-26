@@ -78,6 +78,10 @@ public class ItemCart extends ItemMinecart implements IMinecartItem, IRailcraftI
         if (Game.isHost(world)) {
             EntityMinecart placedCart = placeCart(player.getGameProfile(), stack, world, pos);
             if (placedCart != null) {
+                if (placedCart instanceof EntityPOVCart) {
+                    placedCart.rotationYaw = player.rotationYaw + 90.0F;
+                    placedCart.prevRotationYaw = placedCart.rotationYaw;
+                }
                 dec(stack);
             }
         }
