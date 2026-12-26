@@ -9,6 +9,7 @@
  -----------------------------------------------------------------------------*/
 package mods.railcraft.common.carts;
 
+import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
@@ -72,7 +73,7 @@ public class EntityPOVCart extends EntityCartBasic {
     }
 
     private void setGear(int gear) {
-        dataManager.set(GEAR, (byte) MathHelper.clamp(gear, 1, isReverse() ? 3 : 4));
+        dataManager.set(GEAR, (byte) MathHelper.clamp(gear, 1, isReverse() ? 3 : 5));
     }
 
     public void toggleRunning() {
@@ -124,10 +125,20 @@ public class EntityPOVCart extends EntityCartBasic {
     }
 
     private void limitGearSpeed() {
-        if (getGear() == 4)
-            return;
+        double trainLimit = LinkageHandler.getInstance().getCoupledSpeedLimit(this);
+        double limit;
+        if (getGear() == 5)
+            limit = trainLimit;
+        else if (getGear() == 4)
+            // Let a coupled POV cart keep up with its train, including MAX speed.
+            limit = Double.isInfinite(trainLimit) ? 0.5D : trainLimit;
+        else
+            limit = Math.min(getGear() * 0.1D, trainLimit);
+        limitHorizontalSpeed(limit);
+    }
+
+    private void limitHorizontalSpeed(double limit) {
         double speed = Math.sqrt(motionX * motionX + motionZ * motionZ);
-        double limit = getGear() * 0.1D;
         if (speed > limit) {
             motionX *= limit / speed;
             motionZ *= limit / speed;
@@ -137,6 +148,14 @@ public class EntityPOVCart extends EntityCartBasic {
     @Override
     public void moveMinecartOnRail(BlockPos pos) {
         limitGearSpeed();
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof BlockRailBase) {
+            BlockRailBase rail = (BlockRailBase) state.getBlock();
+            // Bound motion itself before movement and onMinecartPass safety checks.
+            // EntityCartBasic only clamps the displacement's individual axes.
+            limitHorizontalSpeed(Math.max(0.0D, Math.min(getMaxSpeed(),
+                    rail.getRailMaxSpeed(world, this, pos))));
+        }
         super.moveMinecartOnRail(pos);
     }
 

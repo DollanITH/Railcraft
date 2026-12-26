@@ -86,6 +86,23 @@ public final class LinkageHandler {
     }
 
     /**
+     * Shared train-wide safety cap. An uncoupled cart has no coupling speed cap.
+     */
+    public double getCoupledSpeedLimit(EntityMinecart cart) {
+        return Train.get(cart)
+                .filter(train -> train.size() >= MIN_COUPLED_LENGTH_SPEED)
+                .map(this::getCoupledSpeedLimit)
+                .orElse(Double.POSITIVE_INFINITY);
+    }
+
+    private double getCoupledSpeedLimit(Train train) {
+        boolean onCurve = train.stream().anyMatch(this::isOnCurve);
+        double maxSpeed = onCurve ? MAX_COUPLED_SPEED_CURVE : MAX_COUPLED_SPEED_STRAIGHT;
+        double lengthFactor = Math.max(0.5f, 1.0f - (train.size() - MIN_COUPLED_LENGTH_SPEED) * 0.1f);
+        return maxSpeed * lengthFactor;
+    }
+
+    /**
      * Calculate maximum speed for a coupled train based on track conditions and train length
      */
     private float getMaxCoupledSpeed(EntityMinecart cart) {
@@ -94,12 +111,7 @@ public final class LinkageHandler {
                 return;
             }
 
-            boolean onCurve = isOnCurve(cart);
-            float maxSpeed = onCurve ? MAX_COUPLED_SPEED_CURVE : MAX_COUPLED_SPEED_STRAIGHT;
-
-            // Reduce speed based on train length
-            float lengthFactor = Math.max(0.5f, 1.0f - (train.size() - MIN_COUPLED_LENGTH_SPEED) * 0.1f);
-            maxSpeed *= lengthFactor;
+            double maxSpeed = getCoupledSpeedLimit(train);
 
             // Apply the speed limit to the train
             for (EntityMinecart trainCart : train) {
@@ -481,12 +493,7 @@ public final class LinkageHandler {
     private void enforceSpeedLimit(EntityMinecart cart) {
         Train.get(cart).ifPresent(train -> {
             if (train.size() >= MIN_COUPLED_LENGTH_SPEED) {
-                boolean onCurve = isOnCurve(cart);
-                float maxSpeed = onCurve ? MAX_COUPLED_SPEED_CURVE : MAX_COUPLED_SPEED_STRAIGHT;
-
-                // Reduce speed based on train length
-                float lengthFactor = Math.max(0.5f, 1.0f - (train.size() - MIN_COUPLED_LENGTH_SPEED) * 0.1f);
-                maxSpeed *= lengthFactor;
+                double maxSpeed = getCoupledSpeedLimit(train);
 
                 // Apply speed limit to all carts in the train
                 for (EntityMinecart trainCart : train) {
